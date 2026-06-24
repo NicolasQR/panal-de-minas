@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { axialToPixel, getHexPoints } from '../logic/hexGrid'
 import {
   createEmptyGame,
@@ -12,15 +12,17 @@ import {
 
 const CELL_SIZE = 30
 
-function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
+function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange, onGameEnd }) {
   const [cells, setCells] = useState(() => createEmptyGame(radius))
   const [gameStatus, setGameStatus] = useState('playing')
   const [hasStarted, setHasStarted] = useState(false)
+  const hasReportedResultRef = useRef(false)
 
   useEffect(() => {
     setCells(createEmptyGame(radius))
     setGameStatus('playing')
     setHasStarted(false)
+    hasReportedResultRef.current = false
   }, [radius, gameId])
 
   useEffect(() => {
@@ -63,6 +65,16 @@ function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
     }
   }, [positionedCells])
 
+  function finishGame(result) {
+    if (hasReportedResultRef.current) {
+      return
+    }
+
+    hasReportedResultRef.current = true
+    setGameStatus(result)
+    onGameEnd?.(result)
+  }
+
   function handleCellClick(clickedCell) {
     if (gameStatus !== 'playing') {
       return
@@ -85,7 +97,7 @@ function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
       setHasStarted(true)
 
       if (hasPlayerWon(nextCells)) {
-        setGameStatus('won')
+        finishGame('won')
         setCells(markAllBeesWithFlowers(nextCells))
         return
       }
@@ -100,14 +112,14 @@ function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
       }
 
       if (currentCell.hasBee) {
-        setGameStatus('lost')
+        finishGame('lost')
         return revealAllBees(currentCells)
       }
 
       const nextCells = revealCellArea(currentCells, currentCell.id)
 
       if (hasPlayerWon(nextCells)) {
-        setGameStatus('won')
+        finishGame('won')
         return markAllBeesWithFlowers(nextCells)
       }
 

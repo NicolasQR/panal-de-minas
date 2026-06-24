@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import HexBoard from './components/HexBoard'
+import StartScreen from './components/StartScreen'
 import './App.css'
 
 const difficulties = [
@@ -26,12 +27,88 @@ const difficulties = [
   },
 ]
 
+const STATS_STORAGE_KEY = 'panal-de-minas-stats'
+
+const emptyDifficultyStats = {
+  wins: 0,
+  losses: 0,
+  currentStreak: 0,
+  bestStreak: 0,
+}
+
+function createEmptyStats() {
+  return difficulties.reduce((stats, difficulty) => {
+    stats[difficulty.id] = { ...emptyDifficultyStats }
+    return stats
+  }, {})
+}
+
+function loadStats() {
+  try {
+    const savedStats = localStorage.getItem(STATS_STORAGE_KEY)
+
+    if (!savedStats) {
+      return createEmptyStats()
+    }
+
+    return {
+      ...createEmptyStats(),
+      ...JSON.parse(savedStats),
+    }
+  } catch {
+    return createEmptyStats()
+  }
+}
+
 function App() {
+  const [screen, setScreen] = useState('start')
   const [selectedDifficulty, setSelectedDifficulty] = useState(difficulties[0])
   const [mode, setMode] = useState('reveal')
-
   const [gameId, setGameId] = useState(0)
   const [flowerCount, setFlowerCount] = useState(0)
+  const [stats, setStats] = useState(() => loadStats())
+
+  const currentStats = stats[selectedDifficulty.id] ?? emptyDifficultyStats
+
+  useEffect(() => {
+    localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats))
+  }, [stats])
+
+  function handleGameEnd(result) {
+    const difficultyId = selectedDifficulty.id
+
+    setStats((currentStats) => {
+      const difficultyStats = currentStats[difficultyId] ?? {
+        ...emptyDifficultyStats,
+      }
+
+      const updatedStats =
+        result === 'won'
+          ? {
+              ...difficultyStats,
+              wins: difficultyStats.wins + 1,
+              currentStreak: difficultyStats.currentStreak + 1,
+              bestStreak: Math.max(
+                difficultyStats.bestStreak,
+                difficultyStats.currentStreak + 1,
+              ),
+            }
+          : {
+              ...difficultyStats,
+              losses: difficultyStats.losses + 1,
+              currentStreak: 0,
+            }
+
+      return {
+        ...currentStats,
+        [difficultyId]: updatedStats,
+      }
+    })
+  }
+
+  if (screen === 'start') {
+    return <StartScreen onStart={() => setScreen('game')} />
+  }
 
   return (
     <main className="app">
@@ -79,6 +156,28 @@ function App() {
           </div>
         </div>
 
+        <div className="stats-summary">
+          <div>
+            <span>Victorias</span>
+            <strong>{currentStats.wins}</strong>
+          </div>
+
+          <div>
+            <span>Derrotas</span>
+            <strong>{currentStats.losses}</strong>
+          </div>
+
+          <div>
+            <span>Racha</span>
+            <strong>{currentStats.currentStreak}</strong>
+          </div>
+
+          <div>
+            <span>Mejor racha</span>
+            <strong>{currentStats.bestStreak}</strong>
+          </div>
+        </div>
+
         <div className="game-shell">
           <div className="game-toolbar">
             <div className="stat-card">
@@ -120,6 +219,7 @@ function App() {
             mode={mode}
             gameId={gameId}
             onFlowerCountChange={setFlowerCount}
+            onGameEnd={handleGameEnd}
           />
 
           <div className="actions">
