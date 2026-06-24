@@ -1,0 +1,19 @@
+{
+  "name": "Panal de Minas",
+  "short_name": "Panal",
+  "description": "Un buscaminas hexagonal con abejas enojadas y flores.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8df",
+  "theme_color": "#f1b84b",
+  "icons": [
+    {
+      "src": "/pompon-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
