@@ -4,6 +4,7 @@ import {
   createEmptyGame,
   createGame,
   hasPlayerWon,
+  markAllBeesWithFlowers,
   revealAllBees,
   revealCellArea,
   toggleFlower,
@@ -85,8 +86,9 @@ function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
 
       if (hasPlayerWon(nextCells)) {
         setGameStatus('won')
+        setCells(markAllBeesWithFlowers(nextCells))
+        return
       }
-
       return
     }
 
@@ -106,6 +108,7 @@ function HexBoard({ radius, beeCount, mode, gameId, onFlowerCountChange }) {
 
       if (hasPlayerWon(nextCells)) {
         setGameStatus('won')
+        return markAllBeesWithFlowers(nextCells)
       }
 
       return nextCells

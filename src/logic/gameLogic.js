@@ -153,3 +153,16 @@ export function revealCellArea(cells, startCellId) {
 export function hasPlayerWon(cells) {
   return cells.every((cell) => cell.hasBee || cell.isRevealed)
 }
+
+export function markAllBeesWithFlowers(cells) {
+  return cells.map((cell) => {
+    if (!cell.hasBee) {
+      return cell
+    }
+
+    return {
+      ...cell,
+      isFlowered: true,
+    }
+  })
+}
